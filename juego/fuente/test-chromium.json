@@ -1,0 +1,46 @@
+{
+  "engine": "chromium",
+  "viewport": [
+    775,
+    1677,
+    "WebKit WebGL"
+  ],
+  "results": [
+    {
+      "mode": "outside",
+      "count": 240,
+      "ms": 4.81,
+      "p95": 6.7,
+      "slow": 0,
+      "draws": 95,
+      "triangles": 212405,
+      "programs": 39,
+      "maxShards": 242,
+      "maxChunks": 84
+    },
+    {
+      "mode": "pilot",
+      "count": 240,
+      "ms": 4.43,
+      "p95": 5.6,
+      "slow": 0,
+      "draws": 80,
+      "triangles": 203343,
+      "programs": 39,
+      "maxShards": 243,
+      "maxChunks": 84
+    },
+    {
+      "mode": "finale",
+      "count": 174,
+      "ms": 4.27,
+      "p95": 5.6,
+      "slow": 0,
+      "draws": 67,
+      "triangles": 181102,
+      "programs": 39,
+      "maxShards": 640,
+      "maxChunks": 42
+    }
+  ]
+}

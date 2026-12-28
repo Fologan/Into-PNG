@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="es"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#050e1b">
+<title>Into PNG · Extraer el juego</title>
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;min-height:100svh;display:grid;place-items:center;padding:24px;color:#edf6ff;background:radial-gradient(ellipse at 50% 0%,#173251,transparent 66%),#040916;font:16px/1.5 system-ui,sans-serif}
+main{max-width:560px;width:100%;text-align:center}header svg{display:block;width:min(68%,325px);margin:0 auto 1.8rem}
+h1{font-size:clamp(1.5rem,5.5vw,2rem);letter-spacing:-.04em;margin-bottom:.5rem}p{color:#c0d2e3;margin:0 auto 1.45rem;max-width:44ch}
+button,a{border:0;display:inline-block;padding:.85rem 1.2rem;cursor:pointer;background:#ff9349;color:#06101c;font:700 1rem/1.3 system-ui;text-decoration:none;border-radius:5px}a+a{background:#163650;color:#bcefff}button:hover,a:hover{filter:brightness(1.12)}:focus-visible{outline:3px solid #fff;outline-offset:4px}
+#area{padding:30px 14px 24px;border:1px dashed #6693b6;border-radius:12px;background:#08182bbf}#area.over{border-color:#ff9349;background:#18334a}
+#state{display:block;margin:1.1rem 0 0;color:#a7c7e0;font-size:.94rem}#actions{margin:18px 0 0}#actions a{margin:4px}small{display:block;padding-top:22px;color:#89b9d3}img{width:min(100%,365px);margin:0 auto 20px;border-radius:5px}img:not([hidden]){display:block}
+</style></head>
+<body><main>
+<header aria-label="Into PNG">#LOGO#</header>
+<h1>Extrae el juego de la portada</h1>
+<p>Elige el PNG original de Into PNG. Todo se procesa en este navegador, incluso sin conexión.</p>
+<section id="area">
+<img id="preview" hidden alt="Portada de Into PNG">
+<input id="pick" type="file" accept="image/png,.png" hidden>
+<button id="select">Elegir PNG</button>
+<span id="state" role="status">También puedes arrastrar el archivo aquí.</span>
+<div id="actions" hidden><a id="play">Jugar</a> <a id="save" download="Into-PNG.html">Guardar HTML</a></div>
+</section>
+<small>Si recibiste una foto por chat, pide el PNG como archivo original. Algunas aplicaciones eliminan el juego al recomprimirlo.</small>
+</main>
+<script>
+const $=id=>document.getElementById(id),decode=b=>new TextDecoder('utf-8',{fatal:true}).decode(b)
+const digest='#HASH#'
+const htmlSize=#SIZE#
+const state=$('state'),area=$('area')
+let url,preview,busy=false
+async function extract(file){
+ if(!file||busy)return
+ busy=true
+ $('select').disabled=true
+ $('actions').hidden=$('preview').hidden=true
+ if(url)URL.revokeObjectURL(url)
+ if(preview)URL.revokeObjectURL(preview)
+ state.textContent='Comprobando el PNG…'
+ try{
+  if(!window.DecompressionStream||!window.crypto?.subtle) throw Error('Abre este lector en un navegador actualizado con acceso a descompresión y verificación de archivos.')
+  if(file.size>5000000)throw Error('Elige el PNG original de Into PNG.')
+  const buf=await file.arrayBuffer(),d=new DataView(buf)
+  if(buf.byteLength<33||d.getUint32(0)!==0x89504e47||d.getUint32(4)!==0x0d0a1a0a)throw Error('Ese archivo no es un PNG.')
+  let payload=null
+  for(let p=8;p+12<=buf.byteLength;){
+   const n=d.getUint32(p),tag=d.getUint32(p+4)
+   if(p+12+n>buf.byteLength)throw Error('El PNG está incompleto.')
+   if(tag===0x69545874&&n>13&&decode(new Uint8Array(buf,p+8,13))==='markdown\0\x01\0\0\0'){
+    payload=new Blob([buf.slice(p+21,p+8+n)])
+    break
+   }
+   if(tag===0x49454e44)break
+   p+=n+12
+  }
+  if(!payload)throw Error('Este PNG no contiene la nota original. Prueba con el archivo del repositorio.')
+  const reader=payload.stream().pipeThrough(new DecompressionStream('deflate')).getReader()
+  const chunks=[]
+  let length=0
+  for(;;){
+   const {done,value}=await reader.read()
+   if(done)break
+   length+=value.length
+   if(length>htmlSize+65536){await reader.cancel();throw Error('La nota no corresponde a esta edición.')}
+   chunks.push(value)
+  }
+  const note=decode(await new Blob(chunks).arrayBuffer())
+  const match=note.match(/^`{3}html #xywh=\d+,\d+,\d+,\d+\n([\s\S]*?)\n`{3}$/m)
+  if(!match)throw Error('La nota no contiene el bloque HTML del juego.')
+  const bytes=new TextEncoder().encode(match[1])
+  const sum=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),x=>x.toString(16).padStart(2,'0')).join('')
+  if(sum!==digest||bytes.length!==htmlSize)throw Error('El HTML no coincide con esta versión de Into PNG.')
+  url=URL.createObjectURL(new Blob([bytes],{type:'text/html;charset=utf-8'}))
+  preview=URL.createObjectURL(new Blob([buf],{type:'image/png'}))
+  $('play').href=$('save').href=url
+  $('preview').src=preview
+  $('actions').hidden=$('preview').hidden=false
+  state.textContent='Juego verificado · '+bytes.length.toLocaleString('es-ES')+' bytes'
+ }catch(e){state.textContent=e.message||'No se pudo abrir el archivo.'}
+ finally{busy=false;$('select').disabled=false}
+}
+$('select').onclick=()=>$('pick').click()
+$('pick').onchange=e=>{extract(e.target.files[0]);e.target.value=''}
+document.ondragover=e=>{e.preventDefault();area.classList.add('over')}
+document.ondragleave=()=>area.classList.remove('over')
+document.ondrop=e=>{e.preventDefault();area.classList.remove('over');extract(e.dataTransfer.files[0])}
+</script>
+</body></html>

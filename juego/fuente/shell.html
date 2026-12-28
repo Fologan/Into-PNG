@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"/>
+<title>Into PNG</title>
+<meta name="application-name" content="Into PNG"/>
+<meta name="apple-mobile-web-app-title" content="Into PNG"/>
+<meta name="theme-color" content="#030610"/>
+<meta name="description" content="Into PNG, un arcade espacial en 3D. Esquiva los ataques de la escolta, rompe las turbinas y destruye la nave nodriza. Juega con el ratón, el teclado o un dedo."/>
+<meta property="og:title" content="Into PNG"/>
+<meta property="og:description" content="Asalto orbital en 3D. Esquiva a la escolta y destruye la nodriza en un arcade infinito."/>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect rx='14' width='64' height='64' fill='%23040e20'/%3E%3Cpath fill='%23ff913e' d='M32 5 58 51 32 40 6 51Z'/%3E%3Cpath fill='%2377efff' d='M26 46 32 59 38 46 32 44Z'/%3E%3C/svg%3E"/>
+<style>
+@font-face{font-family:Orbit;src:url(data:font/woff2;base64,@font(orbitron,800))} @font-face{font-family:Raj;src:url(data:font/woff2;base64,@font(rajdhani,700))}
+:root{color-scheme:dark;--a:#ff813c;--b:#62e7ff;--u:min(1vw,1.85vh)}
+*{box-sizing:border-box;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:#02050b;color:white;overflow:hidden;font-family:Raj,Arial,sans-serif;text-transform:uppercase}
+canvas,#damage,#veil,#menu,#overlay,#boot{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+#damage{box-shadow:inset 0 0 14vh 3vh #ff2300;opacity:0}
+#veil{background:white;opacity:0}
+[hidden]{display:none!important}
+#menu{background:linear-gradient(0deg,#02060ee8,#02060e00 25%,#02060e00 80%,#0206107d)}
+#brand{position:absolute;width:calc(39 * var(--u));left:50%;top:7%;transform:translateX(-50%);filter:drop-shadow(0 .3vh .7vh #020712)}
+#brand svg{width:100%;display:block}
+.sub{display:flex;align-items:center;justify-content:center;gap:calc(1.4 * var(--u));margin-top:1.5vh;color:#ff9a52;letter-spacing:calc(.61 * var(--u));font:700 calc(1.18 * var(--u)) Raj;white-space:nowrap}
+.sub:before,.sub:after{content:"";height:1px;flex:1;background:linear-gradient(90deg,transparent,var(--a))}
+.sub:after{transform:rotate(180deg)}
+#top{position:fixed;right:2.3vw;top:3.7vh;display:flex;gap:max(.7vw,7px)}
+button{cursor:pointer;border:0;color:white;pointer-events:auto;outline-offset:4px;font-family:Raj;text-transform:uppercase}
+button svg{width:54%;height:54%;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.icon{display:grid;place-items:center;background:#051220ad;border:1px solid #a4d8ff59;width:clamp(34px,3.1vw,56px);aspect-ratio:1;padding:0;transform:skewX(-7deg);transition:150ms}
+.icon svg{transform:skewX(7deg)}
+.icon:hover{background:#19435f;color:#9bf6ff;border-color:var(--b)}
+#record{position:absolute;top:3.8vh;left:2.5vw;display:flex;align-items:center;gap:1vw;text-shadow:0 2px 6px #000}
+#record svg{width:calc(2.2 * var(--u));fill:none;stroke:var(--a);stroke-width:1.7}
+.small{font-size:max(11px,calc(.99 * var(--u)));letter-spacing:.16em;color:#bad0df}
+#best{font:calc(1.44 * var(--u)) Orbit;letter-spacing:.1em}
+.primary{font-size:clamp(16px,calc(1.65 * var(--u)),36px);letter-spacing:.14em;line-height:1;background:linear-gradient(175deg,#ffac54,#ff6e22 83%);box-shadow:inset 0 2px #ffe2aa,inset 0 -3px #db4314;color:#120e14;padding:0 2.3em;height:2.75em;min-width:13.5em;clip-path:polygon(6% 0,100% 0,94% 100%,0 100%);transition:140ms;white-space:nowrap}
+.primary:hover{filter:brightness(1.23);transform:scale(1.045)}
+.primary:active{transform:scale(.97)}
+.primary:before{content:"";display:inline-block;border:.34em solid transparent;border-left:.57em solid currentColor;vertical-align:.005em}
+#launch{position:absolute;left:50%;bottom:9.2%;transform:translateX(-50%);filter:drop-shadow(0 0 18px #ff7c1a54);display:flex;align-items:center}
+#launch i{background:#ff873c;width:calc(.36 * var(--u));height:calc(3.1 * var(--u));transform:skew(-17deg);margin:0 calc(.16 * var(--u));box-shadow:calc(-.75 * var(--u)) 0 #ff873c75}
+#launch i:last-child{box-shadow:calc(.75 * var(--u)) 0 #ff873c75}
+.controls{display:flex;justify-content:center;gap:2.2em;align-items:center;color:#d3e1ef;font-size:clamp(12px,calc(1.03 * var(--u)),22px);letter-spacing:.09em}
+#menu .controls{position:absolute;width:100%;bottom:3.1%;text-shadow:1px 1px 4px #000}
+b{color:#fff}
+kbd{margin-right:.5em;border:1px solid #b7d2ea88;border-radius:3px;padding:.04em .4em;background:#03132799;color:white;font:inherit;font-size:.93em}
+#overlay,#boot{background:linear-gradient(90deg,#0108159c,#030914e3,#0108159c);backdrop-filter:blur(7px);display:flex;align-items:center;justify-content:center;flex-direction:column;text-align:center;gap:3.6vh}
+#overlay h1{font:calc(4.4 * var(--u)) Orbit;letter-spacing:.08em;margin:0;transform:skew(-8deg)}
+#overline{color:var(--a);letter-spacing:.34em;font-size:clamp(14px,calc(1.24 * var(--u)),26px)}
+#info{text-transform:none;font-size:clamp(16px,calc(1.43 * var(--u)),32px);color:#c3dff2;letter-spacing:.08em;margin-bottom:1vh;max-width:92%}
+#exit{color:#cfe4fa;background:none;font-size:clamp(14px,calc(1.25 * var(--u)),28px);letter-spacing:.16em}
+#exit:hover{color:var(--a)}
+#stats{font-size:clamp(13px,1.65vh,21px);letter-spacing:.12em;background:#0a1b2d;color:#8ceaff;border:1px solid #83eaff57;padding:.48em 1em}
+#stats:hover,#stats[aria-pressed=true]{background:#164a62;border-color:#78ebff}
+#boot{background:#030610fe;backdrop-filter:none;font-size:20px;letter-spacing:.25em;z-index:5;padding:8vw;pointer-events:auto}
+#nova{position:absolute;bottom:3.5vh;right:3vw;padding:.45em 1em;background:#052545bf;border:1px solid var(--b);font-size:18px;color:#bcfaff}
+#nova:disabled{opacity:.55}
+#meter{position:fixed;left:2.6vw;top:12.7vh;background:#031326db;color:#87ecff;font:600 clamp(10px,1.42vh,18px) Consolas,monospace;letter-spacing:.03em;padding:.42em .72em;pointer-events:none;border-left:2px solid #5cdeff}
+
+@media(max-height:500px){#brand{top:6%}.controls{font-size:11px}#launch{bottom:10%}.primary{font-size:14px}#menu .controls{bottom:2%}.icon{width:30px}}
+#menu{background:linear-gradient(90deg,#03091795,transparent 49%),linear-gradient(0deg,#010812fa,transparent 16%)}
+#brand{top:36.5%;width:calc(35 * var(--u));left:22%}
+#launch{bottom:33.5%;left:22%}
+#launch.fromSeat:after{content:"Vista de cabina";color:#8ceaff;position:absolute;left:0;right:0;text-align:center;top:124%;font-size:max(11px,calc(1.01 * var(--u)));letter-spacing:.23em;text-shadow:0 2px 5px #000}
+#launch .primary{font-size:clamp(14px,calc(1.48 * var(--u)),33px)}
+@media(max-aspect-ratio: 1.36){#brand{top:39%}#launch{bottom:35%}}
+#flight{display:flex;position:fixed;bottom:2.1vh;left:50%;transform:translate3d(-50%,0,0);gap:.45vw;isolation:isolate}
+#flight button{background:#0e2031f5;position:relative;display:flex;align-items:center;justify-content:center;gap:.44em;border:1px solid #8fcdeb66;border-bottom:2px solid #64e1ff;padding:.39em .74em;font-size:clamp(12px,min(1.02vw,1.9vh),20px);letter-spacing:.06em;transform:skew(-6deg)}
+#flight button b{font-size:1.08em;color:#71f2ff}
+#flight button svg{width:1.48em;height:1.48em;stroke:#78efff}
+#flight button span{transform:skew(6deg)}
+#flight button:hover,#flight .engaged,#switch.engaged{background:#1c5874e8;border-color:#68eeff}
+#flight.recharging button{border-bottom-color:#32475a;color:#a9bacb}
+#flight.recharging button:after{content:"";width:var(--fuel);height:2px;bottom:-2px;left:0;background:#ffac58;position:absolute}
+#flight.recharging .engaged{background:#8d4018f5;border-color:#ffae68;color:white}
+body.aboard #flight{bottom:.84vh}
+body.aboard #flight button{font-size:clamp(11px,min(.87vw,1.68vh),18px);padding:.21em .53em}
+.controls{gap:1.38em}
+@media(max-width:1050px){#flight button span{display:none}.controls{font-size:clamp(8px,1.29vw,12px);gap:1.1em;flex-wrap:wrap}}
+@media(pointer:coarse){#flight button,body.aboard #flight button{padding:5px 12px;font-size:15px;min-height:36px}#flight button span{display:none}}
+.controls strong{color:#82eeff;letter-spacing:.105em;font-weight:700}
+.controls strong:before{content:"";display:inline-block;width:.45em;height:.45em;margin-right:.65em;background:#6fe7ff;box-shadow:0 0 9px #30dbff;transform:rotate(45deg);vertical-align:.1em}
+#nova{bottom:18vh}
+@media(max-width:1190px){.controls{font-size:clamp(9px,1.06vw,13px);gap:1.07em;flex-wrap:wrap}.controls strong{flex-basis:100%;text-align:center}}
+@media(max-height:490px) and (min-aspect-ratio:1/1){.controls{gap:.7em}#menu .controls{bottom:2.2%}#overlay .controls{max-width:94vw}#overlay{gap:2.7vh}}
+@media(max-aspect-ratio:1/1){
+ body{--safe:max(env(safe-area-inset-top),13px)}
+ #menu{background:linear-gradient(180deg,#020714a6,transparent 37%,transparent 60%,#010612d4 84%,#030812 100%)}
+ #brand{top:15%;width:min(83vw,52vh);left:50%}
+ .sub{font-size:clamp(10px,2.65vw,16px);letter-spacing:.48em;gap:1em;margin-top:1.1vh}
+ #launch{left:50%;bottom:20%;filter:drop-shadow(0 1px 18px #ff712f69)}
+ #launch i{height:4.8vh;width:4px;margin:0 2px}
+ #launch .primary,#again{font-size:clamp(16px,2.25vh,24px)}
+ #launch.fromSeat:after{top:-52%}
+ #record{left:4vw;top:var(--safe);height:38px;gap:9px}
+ #record svg{width:22px}#best{font-size:13px}.small{font-size:10px}
+ #top{right:3.4vw;top:var(--safe);gap:6px}
+ .icon{width:clamp(34px,9.45vw,46px)}
+ .controls{flex-flow:column nowrap;font-size:clamp(12px,1.82vh,18px);gap:1.18em}
+ #menu .controls{bottom:max(6.5vh,env(safe-area-inset-bottom))}
+ #overlay{gap:3vh;padding:0 5vw}#overlay h1{font-size:clamp(26px,7vw,38px)}#info{font-size:16px}
+ #overline{font-size:13px;letter-spacing:.17em}
+ #overlay .controls strong{flex-basis:auto}
+ #flight,body.aboard #flight{bottom:max(1.7vh,env(safe-area-inset-bottom));gap:2vw}
+ #flight button,body.aboard #flight button{min-width:16vw;min-height:42px;padding:.33em .72em;font-size:15px}
+ #flight button span{display:none}
+ #nova{right:3.4vw;bottom:max(1.7vh,env(safe-area-inset-bottom));width:18vw;height:42px;font-size:clamp(12px,3.5vw,16px);padding:.1em;white-space:normal}
+ #meter{top:14.5vh;left:3vw}
+}
+@media(pointer:coarse){#flight b{display:none}#flight button svg{width:1.65em;height:1.65em}}
+@media(max-aspect-ratio:1/1) and (max-height:630px){#menu .controls{bottom:4.7vh}#launch{bottom:18%}.controls{gap:.65em}}
+</style></head>
+<body>
+<canvas id="game"></canvas><div id="damage"></div><div id="veil"></div><canvas id="hud"></canvas>
+<div id="meter" hidden></div>
+<div id="menu">
+<div id="record"><svg viewBox="0 0 24 24"><path d="M6 3h12v5c0 11-12 11-12 0zM6 5H2q0 8 5 7M18 5h4q0 8-5 7M12 16v4m-5 1h10"/></svg><div><div class="small">Récord</div><div id="best">000000</div></div></div>
+<div id="brand" role="img" aria-label="Into PNG">
+<svg viewBox="0 0 678 84" aria-hidden="true">
+<defs>
+<linearGradient id="silver" x2="0" y2="1"><stop stop-color="#fff"/><stop offset=".54" stop-color="#f4f9ff"/><stop offset="1" stop-color="#a1bdd5"/></linearGradient>
+<linearGradient id="ember" x2="0" y2="1"><stop stop-color="#ffbf70"/><stop offset=".54" stop-color="#ff913e"/><stop offset="1" stop-color="#ff641e"/></linearGradient>
+</defs>
+<g transform="translate(16 2) skewX(-10)" fill-rule="evenodd">
+<g fill="url(#silver)">
+<path d="M0 0H24V80H0Z"/>
+<path d="M36 80V0H60L109 48V0H132V80H108L59 32V80Z"/>
+<path d="M142 0H234V21H200V80H176V21H142Z"/>
+<path d="M267 0H316Q341 0 341 25V55Q341 80 316 80H267Q242 80 242 55V25Q242 0 267 0ZM274 20Q265 20 265 29V51Q265 60 274 60H309Q318 60 318 51V29Q318 20 309 20Z"/>
+</g>
+<g fill="url(#ember)">
+<path d="M291.5 25 309 54 291.5 47 274 54Z"/>
+<path d="M375 80V0H443Q469 0 469 25V31Q469 56 443 56H399V80ZM399 20V36H436Q446 36 446 28Q446 20 436 20Z"/>
+<path d="M479 80V0H503L552 48V0H575V80H551L502 32V80Z"/>
+<path d="M657 0H611Q586 0 586 25V55Q586 80 611 80H657Q660 80 660 77V32H621V48H639V60H618Q609 60 609 51V29Q609 20 618 20H660V0Z"/>
+</g></g></svg>
+<div class="sub">Asalto orbital</div></div>
+<div id="launch"><i></i><button class="primary" id="play">Iniciar asalto</button><i></i></div>
+<div class="controls"></div></div>
+<div id="overlay" hidden><div id="overline"></div><h1 id="title"></h1><div id="info"></div><button id="again" class="primary"></button><div class="controls"></div><button id="stats" aria-pressed="false" hidden>Mostrar FPS</button><button id="exit">Volver al hangar</button></div>
+<button id="nova" hidden>Nova</button>
+<div id="flight" hidden>
+<button id="rollL" aria-label="Tonel izquierdo" title="Tonel izquierdo (Q)"><b>Q</b><svg viewBox="0 0 24 24"><path d="M5 8a8 8 0 1 1 0 8 M4 3v6h6 M6 13l6-2 6 2"/></svg><span>Izquierda</span></button>
+<button id="loop" aria-label="Looping vertical de 360 grados" title="Looping vertical de 360° (R)"><b>R</b><svg viewBox="0 0 24 24"><path d="M2 20h9C23 20 21 3 12 3s-8 13 0 13h9 M17 12l4 4-4 4"/></svg><span>Looping</span></button>
+<button id="rollR" aria-label="Tonel derecho" title="Tonel derecho (E)"><b>E</b><svg viewBox="0 0 24 24"><path d="M19 8a8 8 0 1 0 0 8 M20 3v6h-6 M6 13l6-2 6 2"/></svg><span>Derecha</span></button></div>
+<div id="top">
+<button class="icon" id="switch" aria-label="Cambiar cámara" title="Cambiar cámara (C)"><svg viewBox="0 0 24 24"><path d="M2 7h13v11H2Z M15 11l7-4v11l-7-4Z M6 4h5"/></svg></button>
+<button class="icon" id="sound" aria-label="Sonido" title="Sonido (M)"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3Z"/><path id="waves" d="M16 8q4 4 0 8 M19 5q7 7 0 14"/></svg></button>
+<button class="icon" id="screen" aria-label="Pantalla completa" title="Pantalla completa (F)"><svg viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></button>
+<button class="icon" id="pause" title="Pausa (P)" aria-label="Pausa" hidden><svg viewBox="0 0 24 24"><path d="M8 5v14m8-14v14" style="stroke-width:4"/></svg></button>
+</div>
+<div id="boot">Preparando el hangar…</div>
+<audio id="music" loop src="data:audio/mpeg;base64,#MUSIC#"></audio>
+<script id="source" type="application/octet-stream">#CODE#</script>
+<script>#BUNDLE#</script>
+<!-- #LICENSES# -->
+</body></html>

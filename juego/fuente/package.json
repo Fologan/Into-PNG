@@ -1,0 +1,22 @@
+{
+  "name": "into-png",
+  "version": "1.0.0",
+  "description": "Into PNG, un arcade espacial que viaja dentro de su portada.",
+  "scripts": {
+    "build": "node build.cjs",
+    "png": "node build.cjs && node png.cjs",
+    "test": "node build.cjs --test && node qa.cjs survival.cjs && node qa.cjs pilot.cjs && node phone.cjs && node qa.cjs debris.cjs"
+  },
+  "keywords": [],
+  "author": "",
+  "type": "commonjs",
+  "dependencies": {
+    "@fontsource/orbitron": "^6.0.0",
+    "@fontsource/rajdhani": "^6.0.0",
+    "esbuild": "^0.28.2",
+    "fflate": "0.8.2",
+    "playwright": "^1.66.1",
+    "three": "^0.180.0"
+  },
+  "private": true
+}
